@@ -217,7 +217,6 @@ public class ServerManager {
                 @Override
                 public void sessionDisconnect(ISession session) {
                     Client.gI().kickSession((MySession) session);
-                    disconnect((MySession) session);
                 }
             }).setTypeSessioClone(MySession.class)
                     .setDoSomeThingWhenClose(() -> {

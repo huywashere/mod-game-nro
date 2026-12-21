@@ -19,11 +19,17 @@ import nro.models.utils.TimeUtil;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MySession extends Session {
 
     private static final Map<String, AntiLogin> ANTILOGIN = new HashMap<>();
     public Player player;
+    private final AtomicBoolean cleanupStarted = new AtomicBoolean();
+
+    public boolean beginCleanup() {
+        return cleanupStarted.compareAndSet(false, true);
+    }
 
     public byte timeWait = 100;
     public boolean sentKey;
@@ -140,8 +146,8 @@ public class MySession extends Session {
                     }
 
                     pl.setSession(this);
-                    Client.gI().put(pl);
                     this.player = pl;
+                    Client.gI().put(pl);
                     DataGame.sendVersionGame(this);
                     DataGame.sendDataItemBG(this);
                     Controller.gI().sendInfo(this);
@@ -154,7 +160,11 @@ public class MySession extends Session {
             } catch (Exception e) {
                 e.printStackTrace();
                 if (pl != null) {
-                    pl.dispose();
+                    if (this.player == pl) {
+                        Client.gI().kickSession(this);
+                    } else {
+                        pl.dispose();
+                    }
                 }
             }
         }

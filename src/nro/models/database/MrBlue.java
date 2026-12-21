@@ -93,11 +93,6 @@ public class MrBlue {
                     }
                     Service.gI().sendWaitToLogin(session, waitSeconds - secondsPass1);
                     return null;
-                } else if (rs.getTimestamp("last_time_login").getTime() > session.lastTimeLogout
-                        && (plInGame = Client.gI().getPlayerByUser(session.userId)) != null) {
-                    if (plInGame != null) {
-                        Client.gI().kickSession(plInGame.getSession());
-                    }
                 } else {
                     if (secondsPass < waitSeconds) {
                         Service.gI().sendWaitToLogin(session, waitSeconds - secondsPass);

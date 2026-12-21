@@ -16,9 +16,8 @@ import nro.models.services_dungeon.NgocRongNamecService;
 import nro.models.utils.Functions;
 import nro.models.utils.Logger;
 import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import nro.models.services.shenron.SummonDragonNamek;
@@ -33,11 +32,11 @@ public class Client implements Runnable {
 
     private static Client instance;
 
-    private final Map<Long, Player> players_id = new HashMap<>();
-    private final Map<Integer, Player> players_userId = new HashMap<>();
-    private final Map<String, Player> players_name = new HashMap<>();
+    private final Map<Long, Player> players_id = new ConcurrentHashMap<>();
+    private final Map<Integer, Player> players_userId = new ConcurrentHashMap<>();
+    private final Map<String, Player> players_name = new ConcurrentHashMap<>();
     @Getter
-    private final List<Player> players = new ArrayList<>();
+    private final CopyOnWriteArrayList<Player> players = new CopyOnWriteArrayList<>();
 
     private Client() {
         Executors.newSingleThreadExecutor().submit(this, "Update Client");
@@ -50,26 +49,24 @@ public class Client implements Runnable {
         return instance;
     }
 
-    public void put(Player player) {
-        if (!players_id.containsKey(player.id)) {
-            this.players_id.put(player.id, player);
+    public synchronized void put(Player player) {
+        Player previous = players_userId.get(player.getSession().userId);
+        if (previous != null && previous != player) {
+            kickSession(previous.getSession());
         }
-        if (!players_name.containsValue(player)) {
-            this.players_name.put(player.name, player);
-        }
-        if (!players_userId.containsValue(player)) {
-            this.players_userId.put(player.getSession().userId, player);
-        }
-        if (!players.contains(player)) {
-            this.players.add(player);
-        }
+        this.players_id.put(player.id, player);
+        this.players_name.put(player.name, player);
+        this.players_userId.put(player.getSession().userId, player);
+        this.players.addIfAbsent(player);
 
     }
 
     private void remove(MySession session) {
         if (session.player != null) {
-            this.remove(session.player);
-            session.player.dispose();
+            Player player = session.player;
+            session.player = null;
+            this.remove(player);
+            player.dispose();
         }
         if (session.joinedGame) {
             session.joinedGame = false;
@@ -83,9 +80,9 @@ public class Client implements Runnable {
     }
 
     private void remove(Player player) {
-        this.players_id.remove(player.id);
-        this.players_name.remove(player.name);
-        this.players_userId.remove(player.getSession().userId);
+        this.players_id.remove(player.id, player);
+        this.players_name.remove(player.name, player);
+        this.players_userId.remove(player.getSession().userId, player);
         this.players.remove(player);
         if (!player.beforeDispose) {
             player.beforeDispose = true;
@@ -127,7 +124,7 @@ public class Client implements Runnable {
     }
 
     public void kickSession(MySession session) {
-        if (session != null) {
+        if (session != null && session.beginCleanup()) {
             this.remove(session);
             session.disconnect();
         }
@@ -157,11 +154,10 @@ public class Client implements Runnable {
     }
 
     private void update() {
-        for (int i = SessionManager.gI().getSessions().size() - 1; i >= 0; i--) {
-            ISession s = SessionManager.gI().getSessions().get(i);
+        for (ISession s : SessionManager.gI().getSessions()) {
             MySession session = (MySession) s;
             if (session == null) {
-                SessionManager.gI().getSessions().remove(i);
+                SessionManager.gI().getSessions().remove(null);
                 continue;
             }
             if (session.timeWait > 0) {
