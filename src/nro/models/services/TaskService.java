@@ -84,6 +84,7 @@ public class TaskService {
         if (sendTaskData(player)) {
             checkDoneTaskPower(player, player.nPoint.power);
             checkDoneTaskNangCS(player);
+            checkDoneTaskJoinClan(player);
         }
     }
 
@@ -246,7 +247,8 @@ public class TaskService {
     }
 
     public void checkDoneTaskJoinClan(Player player) {
-        if (!player.isBoss && !player.isBot && !player.isPet) {
+        if (!player.isBoss && !player.isBot && !player.isPet
+                && player.clan != null && player.clan.getMembers().size() >= 2) {
             doneTask(player, ConstTask.TASK_13_0);
         }
     }
