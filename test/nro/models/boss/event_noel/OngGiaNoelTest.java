@@ -246,14 +246,15 @@ public final class OngGiaNoelTest {
                 Message menu = p.messages(32).get(0);
                 menu.readShort();
                 menu.readUTF();
-                check(menu.readByte() == 3 + choice, "menu size");
-                menu.readUTF();
+                check(menu.readByte() == 4 + choice, "menu size");
+                check(menu.readUTF().equals("Cửa hàng")
+                        && menu.readUTF().equals("Quy Đổi"), "menu shop and exchange order");
                 if (choice == 1) {
                     menu.readUTF();
                 }
                 check(menu.readUTF().equals("Nhập mã\nquà tặng")
                         && menu.readUTF().equals("Đổi 99 kẹo\nlấy nón\nNoel Đỏ"), "menu order");
-                santa.confirmMenu(p, 2 + choice);
+                santa.confirmMenu(p, 3 + choice);
                 Message options = p.messages(32).get(1);
                 options.readShort();
                 options.readUTF();
@@ -295,13 +296,13 @@ public final class OngGiaNoelTest {
             bag.clear();
             bag.add(items.createNewItem((short) 533, 99));
             santa.openBaseMenu(p);
-            santa.confirmMenu(p, 2);
+            santa.confirmMenu(p, 3);
             santa.confirmMenu(p, 1);
             check(p.count(533) == 99, "missing pet");
             for (int quantity : new int[]{98, 100, 99}) {
                 bag.get(0).quantity = quantity;
                 santa.openBaseMenu(p);
-                santa.confirmMenu(p, 2);
+                santa.confirmMenu(p, 3);
                 santa.confirmMenu(p, 0);
                 check(quantity == 99 ? p.count(387 + 3 * planet) == 1 : p.count(533) == quantity,
                         "one-slot bag with " + quantity + " candies");
